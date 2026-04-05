@@ -11,17 +11,32 @@ export default function Home() {
   const [value, setValue] = useState('')
   const [stage, setStage] = useState('Lead')
 
+  const [stageFilter, setStageFilter] = useState('All')
+  const [companyFilter, setCompanyFilter] = useState('')
+
   async function getDeals() {
     const { data } = await supabase.from('deals').select('*')
     setDeals(data || [])
   }
 
   async function addDeal() {
+    if (!name || !company || !value) {
+      alert('Please fill out all fields')
+      return
+    }
+
+    const numericValue = Number(value)
+
+    if (isNaN(numericValue) || numericValue <= 0) {
+      alert('Value must be greater than 0')
+      return
+    }
+
     await supabase.from('deals').insert([
       {
         name,
         company,
-        value: Number(value),
+        value: numericValue,
         stage,
       },
     ])
@@ -34,18 +49,36 @@ export default function Home() {
     getDeals()
   }
 
+  async function deleteDeal(id: string) {
+    await supabase.from('deals').delete().eq('id', id)
+    getDeals()
+  }
+
   useEffect(() => {
     getDeals()
   }, [])
 
   const totalValue = deals.reduce((sum, d) => sum + Number(d.value), 0)
 
+  const filteredDeals = deals.filter((d) => {
+    const stageMatch = stageFilter === 'All' || d.stage === stageFilter
+    const companyMatch =
+      !companyFilter ||
+      d.company.toLowerCase().includes(companyFilter.toLowerCase())
+
+    return stageMatch && companyMatch
+  })
+
   return (
     <div style={{ padding: 40, fontFamily: 'Arial', maxWidth: 900, margin: 'auto' }}>
       
-      <h1 style={{ fontSize: 32, marginBottom: 20 }}>
+      <h1 style={{ fontSize: 32, marginBottom: 5 }}>
         Sales Pipeline Dashboard
       </h1>
+
+      <p style={{ color: '#94a3b8', marginBottom: 20 }}>
+        Track, filter, and manage your sales pipeline in real time
+      </p>
 
       {/* METRICS */}
       <div style={{ display: 'flex', gap: 20, marginBottom: 30 }}>
@@ -80,9 +113,12 @@ export default function Home() {
           />
 
           <input
+            type="number"
             placeholder="Value"
             value={value}
             onChange={(e) => setValue(e.target.value)}
+            min="1"
+            step="1"
           />
 
           <select value={stage} onChange={(e) => setStage(e.target.value)}>
@@ -107,10 +143,29 @@ export default function Home() {
         </div>
       </div>
 
+      {/* FILTERS */}
+      <h2>Filters</h2>
+
+      <div style={{ display: 'flex', gap: 10, marginBottom: 20 }}>
+        <select value={stageFilter} onChange={(e) => setStageFilter(e.target.value)}>
+          <option>All</option>
+          <option>Lead</option>
+          <option>Proposal</option>
+          <option>Negotiation</option>
+          <option>Closed</option>
+        </select>
+
+        <input
+          placeholder="Filter by Company"
+          value={companyFilter}
+          onChange={(e) => setCompanyFilter(e.target.value)}
+        />
+      </div>
+
       {/* DEALS */}
       <h2>Deals</h2>
 
-      {deals.map((deal) => (
+      {filteredDeals.map((deal) => (
         <div
           key={deal.id}
           style={{
@@ -126,6 +181,20 @@ export default function Home() {
           <p><strong>Company:</strong> {deal.company}</p>
           <p><strong>Value:</strong> ${deal.value}</p>
           <p><strong>Stage:</strong> {deal.stage}</p>
+
+          <button
+            onClick={() => deleteDeal(deal.id)}
+            style={{
+              marginTop: 10,
+              background: '#ef4444',
+              color: 'white',
+              padding: '6px 12px',
+              border: 'none',
+              borderRadius: 6,
+            }}
+          >
+            Delete
+          </button>
         </div>
       ))}
     </div>
