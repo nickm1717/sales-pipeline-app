@@ -1,65 +1,133 @@
-import Image from "next/image";
+'use client'
+
+import { useEffect, useState } from 'react'
+import { supabase } from '@/lib/supabase'
 
 export default function Home() {
+  const [deals, setDeals] = useState<any[]>([])
+
+  const [name, setName] = useState('')
+  const [company, setCompany] = useState('')
+  const [value, setValue] = useState('')
+  const [stage, setStage] = useState('Lead')
+
+  async function getDeals() {
+    const { data } = await supabase.from('deals').select('*')
+    setDeals(data || [])
+  }
+
+  async function addDeal() {
+    await supabase.from('deals').insert([
+      {
+        name,
+        company,
+        value: Number(value),
+        stage,
+      },
+    ])
+
+    setName('')
+    setCompany('')
+    setValue('')
+    setStage('Lead')
+
+    getDeals()
+  }
+
+  useEffect(() => {
+    getDeals()
+  }, [])
+
+  const totalValue = deals.reduce((sum, d) => sum + Number(d.value), 0)
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <div style={{ padding: 40, fontFamily: 'Arial', maxWidth: 900, margin: 'auto' }}>
+      
+      <h1 style={{ fontSize: 32, marginBottom: 20 }}>
+        Sales Pipeline Dashboard
+      </h1>
+
+      {/* METRICS */}
+      <div style={{ display: 'flex', gap: 20, marginBottom: 30 }}>
+        <div style={{ padding: 20, background: '#1e293b', color: 'white', borderRadius: 10 }}>
+          <h3>Total Deals</h3>
+          <p style={{ fontSize: 24 }}>{deals.length}</p>
+        </div>
+
+        <div style={{ padding: 20, background: '#1e293b', color: 'white', borderRadius: 10 }}>
+          <h3>Total Pipeline Value</h3>
+          <p style={{ fontSize: 24 }}>
+            ${totalValue.toLocaleString()}
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+      </div>
+
+      {/* FORM */}
+      <div style={{ marginBottom: 40 }}>
+        <h2>Add New Deal</h2>
+
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <input
+            placeholder="Deal Name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+
+          <input
+            placeholder="Company"
+            value={company}
+            onChange={(e) => setCompany(e.target.value)}
+          />
+
+          <input
+            placeholder="Value"
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+          />
+
+          <select value={stage} onChange={(e) => setStage(e.target.value)}>
+            <option>Lead</option>
+            <option>Proposal</option>
+            <option>Negotiation</option>
+            <option>Closed</option>
+          </select>
+
+          <button
+            onClick={addDeal}
+            style={{
+              background: '#22c55e',
+              color: 'white',
+              padding: '8px 16px',
+              borderRadius: 6,
+              border: 'none',
+            }}
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            Add Deal
+          </button>
         </div>
-      </main>
+      </div>
+
+      {/* DEALS */}
+      <h2>Deals</h2>
+
+      {deals.map((deal) => (
+        <div
+          key={deal.id}
+          style={{
+            border: '1px solid #ddd',
+            padding: 20,
+            borderRadius: 10,
+            marginBottom: 15,
+            background: '#0f172a',
+            color: 'white',
+          }}
+        >
+          <h3>{deal.name}</h3>
+          <p><strong>Company:</strong> {deal.company}</p>
+          <p><strong>Value:</strong> ${deal.value}</p>
+          <p><strong>Stage:</strong> {deal.stage}</p>
+        </div>
+      ))}
     </div>
-  );
+  )
 }
